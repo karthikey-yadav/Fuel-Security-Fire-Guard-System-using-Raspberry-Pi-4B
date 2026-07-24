@@ -25,6 +25,21 @@ than trusting the pump's own display.
 5. The measured volume can be compared against the claimed/paid volume to
    flag discrepancies.
 
+## Fire detection + suppression
+
+The "Fire Guard" half of the system watches for flame near the dispensing
+point and responds automatically:
+
+1. A digital-out flame sensor is polled continuously (debounced over a few
+   consecutive reads to avoid false triggers from reflections/glare).
+2. On a confirmed flame, the Pi drives a relay module, which switches a
+   water pump (or a solenoid valve on a pressurised line) ON.
+3. The water system stays on for a fixed window (default 8s) and keeps
+   extending that window as long as flame is still detected, then shuts off
+   automatically once the flame clears.
+4. The LCD switches to a `FIRE ALERT` screen for the duration, and every
+   trigger/clear event is timestamped in the terminal log.
+
 ## Hardware
 
 | Component | Role |
@@ -32,6 +47,9 @@ than trusting the pump's own display.
 | Raspberry Pi 4B | Main controller |
 | Hall-effect flow sensor (YF-S201 type) | Measures fuel flow via pulse output |
 | 16x2 LCD (I2C / PCF8574 backpack) | Live on-device readout |
+| Flame sensor (digital-out IR type) | Detects fire near dispensing point |
+| Relay module (active-LOW) | Switches water pump/solenoid on flame detection |
+| Water pump or solenoid valve | Fire suppression actuator |
 | Jumper wires, power regulation module | Wiring + power delivery |
 
 ## Wiring
@@ -39,6 +57,9 @@ than trusting the pump's own display.
 - Flow sensor signal -> GPIO 17 (BCM), pulled up internally
 - Flow sensor VCC/GND -> 5V / GND
 - LCD -> I2C bus 1 (SDA/SCL), default address `0x27` (confirm with `i2cdetect -y 1`)
+- Flame sensor digital-out -> GPIO 27 (BCM), pulled up internally
+- Relay IN pin -> GPIO 22 (BCM)
+- Relay COM/NO -> water pump/solenoid power line (pump on its own supply, not the Pi's)
 
 ## Setup
 
@@ -61,7 +82,3 @@ accordingly.
 Started as a fake-fuel/short-delivery detection tool; the same hardware and
 monitoring loop is being extended to add fire/hazard safety monitoring
 around the dispensing point.
-
-## Author
-
-Karthik — B.Tech ECE, Vardhaman College of Engineering
